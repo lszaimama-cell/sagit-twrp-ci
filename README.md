@@ -13,11 +13,45 @@
 TWRP 本身（twrp-12.1）的 `libfscrypt` 已有 FSCRYPT_POLICY_V2 相关代码，所以不是要重写
 TWRP，而是把**内核、fstab、设备树配置**换成 17 这一套。
 
+## 解密问题修复（recovery.log 分析）
+
+`recovery.log` 里的关键报错：
+
+```
+Failed to Get_Password_Data
+User 0 is not decrypted.
+Attempting to decrypt FBE for user 0...
+Unable to locate gatekeeper password file ...
+Can't open database: unable to open database file
+Failed to get secdis data
+Failed to decrypt user 0
+Unable to decrypt with default password.
+```
+
+对应两个 TWRP 12.1 的 bug，已在 `patches/` 里提供补丁，workflow 会自动应用：
+
+1. **`patches/0002-recovery-reinit-fscrypt-keys-after-data-remount.patch`**
+   `Setup_Data_Media()` 会卸载 `/data`，之后 `Decrypt_Device()` 重新挂载时没有重新初始化
+   fscrypt 密钥。结果 `/data/system_de/0/spblob`、`/data/system/locksettings.db` 都变成不可见，
+   日志表现为第二次读 spblob 时 `stat` 失败、handle 为空、`Can't open database`。
+   补丁在 `Mount_By_Path("/data")` 后重新调用 `android::keystore::Decrypt_DE()`。
+
+2. **`patches/0001-vold-fix-default-password-and-spblob-padding.patch`**
+   - 无锁屏时默认密码 token 是 `default-password` 补零到 32 字节，原代码只拷 16 字节、
+     其余是未初始化的栈内存，导致默认密码解密必然失败。补丁把整个 buffer 清零。
+   - spblob 文件名是 handle 补零到 16 位十六进制，原代码只试了 0/1/2 个前导零；
+     补丁改为遍历 0~16 个前导零。
+
+重新跑 Actions，刷入新 `recovery.img` 后再抓一次 `/tmp/recovery.log` 验证。如果设备**有锁屏**，
+第一次 `Get_Password_Data` 仍找不到 `.pwd`，需要再确认 `locksettings.db` 里的 `sp-handle`
+和 `/data/system_de/0/spblob/<handle>.pwd` 是否对应。
+
 ## 文件
 
 - `.github/workflows/build.yml`：Actions 工作流（免费 runner 可跑，约 1~2 小时）
 - `fstab/recovery.fstab`、`fstab/twrp.fstab`：按 4.19 ROM 的 fstab 改好的两套 fstab
 - `scripts/extract_kernel.py`：从 ROM 的 boot.img 提取内核（legacy v0）
+- `patches/`：TWRP 解密修复补丁（vold / recovery）
 - `kernel/Image.gz-dtb`：**需要你放**（从 ROM 的 boot.img 里提出来的 4.19.325 内核）
 
 ## 使用步骤

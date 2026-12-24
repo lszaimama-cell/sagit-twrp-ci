@@ -1,0 +1,18 @@
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index 2766b4c..88a6c13 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -2124,6 +2124,13 @@ int TWPartitionManager::Decrypt_Device(string Password, int user_id) {
+ 		if (!Mount_By_Path("/data", true)) // /data has to be mounted for FBE
+ 			return -1;
+ 
++		// /data may have been unmounted and remounted since Decrypt_FBE_DE()
++		// (for example by Setup_Data_Media()), which drops the fscrypt keys that
++		// were installed on the previous superblock.  Re-initialize them here or
++		// /data/system_de/*/spblob becomes invisible and decryption fails with
++		// "Failed to Get_Password_Data" even with the correct credential.
++		android::keystore::Decrypt_DE();
++
+ 		bool user_need_decrypt = false;
+ 		std::vector<users_struct>::iterator iter;
+ 		for (iter = Users_List.begin(); iter != Users_List.end(); iter++) {
