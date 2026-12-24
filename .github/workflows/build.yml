@@ -45,12 +45,16 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            git-core gnupg flex bison build-essential zip unzip curl wget \
-            zlib1g-dev libc6-dev-i386 libncurses5-dev lib32ncurses5-dev \
+          pkgs="git-core gnupg flex bison build-essential zip unzip curl wget \
+            zlib1g-dev libc6-dev-i386 libncurses5-dev lib32ncurses-dev \
             x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev \
             libxml2-utils xsltproc fontconfig python3 python-is-python3 \
-            openjdk-11-jdk cpio rsync bc lz4 libssl-dev
+            openjdk-11-jdk cpio rsync bc lz4 libssl-dev"
+          avail=""
+          for p in $pkgs; do
+            if apt-cache show "$p" >/dev/null 2>&1; then avail="$avail $p"; fi
+          done
+          sudo apt-get install -y --no-install-recommends $avail
           git config --global user.name "sagit-ci"
           git config --global user.email "sagit-ci@users.noreply.github.com"
 
