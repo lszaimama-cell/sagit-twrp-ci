@@ -80,6 +80,10 @@ jobs:
           # 4.19 kernel cmdline bits used by the ROM (boot_devices / loop)
           printf '\nBOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/1da4000.ufshc loop.max_part=7\n' \
             >> device/xiaomi/sagit/BoardConfig.mk
+          # TWRP footer signature: "TWRP <version> by Rosemary"
+          sed -i 's/^TW_DEVICE_VERSION :=.*/TW_DEVICE_VERSION := Rosemary/' \
+            device/xiaomi/sagit/BoardConfig.mk
+          grep -n 'TW_DEVICE_VERSION' device/xiaomi/sagit/BoardConfig.mk
 
       - name: Build recoveryimage
         run: |
