@@ -1,9 +1,5 @@
 # sagit TWRP CI（Android 17 / Linux 4.19）
 
-用 GitHub Actions 的免费 runner 编一个小米 6（sagit）的 TWRP，
-目标环境是 4.19.325 内核的 Android 16/17 类原生（LineageOS 24 / uwuAOSP 17）。
-
-## 为什么原版 TWRP 会出问题
 
 现成的 sagit TWRP 设备树（`xiaomi-msm8998-devs/twrp_device_xiaomi_sagit`，
 `android-12.1`）是 2022 年写的，和 Android 17 的布局差三处：
