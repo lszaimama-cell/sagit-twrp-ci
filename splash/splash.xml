@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<recovery>
+	<details>
+		<resolution width="1080" height="1920"/>
+		<author>TeamWin</author>
+		<title>TWRP</title>
+		<description>splash screen</description>
+		<themeversion>{themeversion}</themeversion>
+	</details>
+
+	<resources>
+		<font name="font_l" filename="RobotoCondensed-Regular.ttf" size="52"/>
+		<image name="splashbg" filename="splashbg"/>
+		<image name="splashlogo" filename="splashlogo" retainaspect="1"/>
+		<image name="splashteamwin" filename="splashteamwin" retainaspect="1"/>
+	</resources>
+
+	<variables>
+		<variable name="screen_width" value="1080"/>
+		<variable name="screen_height" value="1920"/>
+		<variable name="background_color" value="#14161d"/>
+		<variable name="splash_text_color" value="#7c8290"/>
+	</variables>
+
+	<pages>
+		<page name="splash">
+			<background color="%background_color%"/>
+			<image>
+				<image resource="splashbg"/>
+				<placement x="0" y="0" placement="0"/>
+			</image>
+			<image>
+				<image resource="splashlogo"/>
+				<placement x="540" y="820" placement="4"/>
+			</image>
+			<image>
+				<image resource="splashteamwin"/>
+				<placement x="540" y="1560" placement="4"/>
+			</image>
+			<text color="%splash_text_color%">
+				<font resource="font_l"/>
+				<placement x="540" y="1610" placement="5"/>
+				<text>Recovery Project %tw_version%</text>
+			</text>
+		</page>
+	</pages>
+</recovery>
