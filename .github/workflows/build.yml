@@ -88,6 +88,9 @@ jobs:
           sed -i 's/^TW_DEVICE_VERSION :=.*/TW_DEVICE_VERSION := Rosemary/' \
             device/xiaomi/sagit/BoardConfig.mk
           grep -n 'TW_DEVICE_VERSION' device/xiaomi/sagit/BoardConfig.mk
+          # Battery: 4.19 kernel exposes fuel gauge as /sys/class/power_supply/bms
+          printf '\nTW_USE_LEGACY_BATTERY_SERVICES := true\nTW_CUSTOM_BATTERY_PATH := /sys/class/power_supply/bms\n' \
+            >> device/xiaomi/sagit/BoardConfig.mk
 
       - name: Build recoveryimage
         run: |
