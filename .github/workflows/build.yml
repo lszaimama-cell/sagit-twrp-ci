@@ -90,7 +90,7 @@ jobs:
             device/xiaomi/sagit/BoardConfig.mk
           grep -n 'TW_DEVICE_VERSION' device/xiaomi/sagit/BoardConfig.mk
           # Battery: 4.19 kernel exposes fuel gauge as /sys/class/power_supply/bms
-          printf '\nTW_USE_LEGACY_BATTERY_SERVICES := true\nTW_CUSTOM_BATTERY_PATH := /sys/class/power_supply/bms\n' \
+          printf '\nTW_USE_LEGACY_BATTERY_SERVICES := true\nTW_CUSTOM_BATTERY_PATH := /sys/class/power_supply/battery\n' \
             >> device/xiaomi/sagit/BoardConfig.mk
 
       - name: Apply TWRP decryption patches
@@ -98,6 +98,7 @@ jobs:
           cd "$HOME/twrp"
           git -C system/vold apply "$GITHUB_WORKSPACE/patches/0001-vold-fix-default-password-and-spblob-padding.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0002-recovery-reinit-fscrypt-keys-after-data-remount.patch"
+          git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0003-recovery-reload-fscrypt-keys-on-data-mount.patch"
 
       - name: Build recoveryimage
         run: |

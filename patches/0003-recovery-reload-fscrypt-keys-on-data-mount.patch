@@ -1,0 +1,19 @@
+diff --git a/partition.cpp b/partition.cpp
+index 184cb16..1b0073c 100755
+--- a/partition.cpp
++++ b/partition.cpp
+@@ -1722,6 +1722,14 @@ bool TWPartition::Mount(bool Display_Error) {
+ 		if (!Bind_Mount(false))
+ 			return false;
+ 	}
++#ifdef TW_INCLUDE_CRYPTO
++	if (Mount_Point == "/data" && DataManager::GetIntValue(TW_IS_FBE)) {
++		// Unmounting /data destroys the fscrypt filesystem keys.  Reload them from
++		// the session keyring whenever /data is mounted again (e.g. from the Mount
++		// page), otherwise decrypted data becomes unreadable after a mount toggle.
++		android::keystore::Decrypt_DE();
++	}
++#endif
+ 	return true;
+ }
+ 

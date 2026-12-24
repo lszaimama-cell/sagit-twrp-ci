@@ -42,6 +42,15 @@ Unable to decrypt with default password.
    - spblob 文件名是 handle 补零到 16 位十六进制，原代码只试了 0/1/2 个前导零；
      补丁改为遍历 0~16 个前导零。
 
+3. **`patches/0003-recovery-reload-fscrypt-keys-on-data-mount.patch`**
+   `/data` 在挂载页被卸载后，重新挂载时 TWRP 不会重新安装 fscrypt 密钥；反复挂载/卸载
+   会导致解密状态丢失。补丁在 `TWPartition::Mount()` 成功挂载 `/data` 后重新调用
+   `android::keystore::Decrypt_DE()`，从 session keyring 恢复 DE/CE 密钥。
+
+4. **充电状态**：4.19 内核的 `bms` 节点没有可用的 `status`，充电状态在 `battery` 节点；
+   工作流里的 `TW_CUSTOM_BATTERY_PATH` 已从 `/sys/class/power_supply/bms` 改为
+   `/sys/class/power_supply/battery`，容量和充电状态都从 `battery` 读取。
+
 重新跑 Actions，刷入新 `recovery.img` 后再抓一次 `/tmp/recovery.log` 验证。如果设备**有锁屏**，
 第一次 `Get_Password_Data` 仍找不到 `.pwd`，需要再确认 `locksettings.db` 里的 `sp-handle`
 和 `/data/system_de/0/spblob/<handle>.pwd` 是否对应。
