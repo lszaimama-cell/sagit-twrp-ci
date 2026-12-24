@@ -10,7 +10,6 @@
 
 	<resources>
 		<font name="font_l" filename="RobotoCondensed-Regular.ttf" size="52"/>
-		<image name="splashbg" filename="splashbg"/>
 		<image name="splashlogo" filename="splashlogo" retainaspect="1"/>
 		<image name="splashteamwin" filename="splashteamwin" retainaspect="1"/>
 	</resources>
@@ -25,10 +24,6 @@
 	<pages>
 		<page name="splash">
 			<background color="%background_color%"/>
-			<image>
-				<image resource="splashbg"/>
-				<placement x="0" y="0" placement="0"/>
-			</image>
 			<image>
 				<image resource="splashlogo"/>
 				<placement x="540" y="820" placement="4"/>

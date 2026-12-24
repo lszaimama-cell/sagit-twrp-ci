@@ -100,12 +100,12 @@ jobs:
           git -C system/vold apply "$GITHUB_WORKSPACE/patches/0001-vold-fix-default-password-and-spblob-padding.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0002-recovery-reinit-fscrypt-keys-after-data-remount.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0003-recovery-reload-fscrypt-keys-on-data-mount.patch"
+          git -C system/vold apply "$GITHUB_WORKSPACE/patches/0004-vold-copy-keystore-wal-files.patch"
 
       - name: Apply custom splash screen (first boot screen only)
         run: |
           cd "$HOME/twrp"
           cp "$GITHUB_WORKSPACE/splash/splashlogo.png" bootable/recovery/gui/theme/portrait_hdpi/images/splashlogo.png
-          cp "$GITHUB_WORKSPACE/splash/splashbg.png" bootable/recovery/gui/theme/portrait_hdpi/images/splashbg.png
           cp "$GITHUB_WORKSPACE/splash/splash.xml" bootable/recovery/gui/theme/portrait_hdpi/splash.xml
 
       - name: Build recoveryimage
