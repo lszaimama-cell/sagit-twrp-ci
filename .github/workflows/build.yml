@@ -1,0 +1,98 @@
+name: Build TWRP for sagit (Android 17 / Linux 4.19)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build.yml"
+      - "fstab/**"
+      - "scripts/**"
+      - "kernel/**"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 330
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - name: Fetch 4.19 kernel (release asset) if missing
+        run: |
+          if [ ! -s kernel/Image.gz-dtb ]; then
+            curl -sSL --retry 3 -o kernel/Image.gz-dtb \
+              "https://github.com/lszaimama-cell/sagit-twrp-ci/releases/download/kernel-4.19/Image.gz-dtb"
+          fi
+
+      - name: Check kernel present
+        run: |
+          test -s kernel/Image.gz-dtb || {
+            echo "::error::kernel/Image.gz-dtb missing; extract it from the ROM boot.img first"
+            exit 1
+          }
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git-core gnupg flex bison build-essential zip unzip curl wget \
+            zlib1g-dev libc6-dev-i386 libncurses5-dev lib32ncurses5-dev \
+            x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev \
+            libxml2-utils xsltproc fontconfig python3 python-is-python3 \
+            openjdk-11-jdk cpio rsync bc lz4 libssl-dev
+          git config --global user.name "sagit-ci"
+          git config --global user.email "sagit-ci@users.noreply.github.com"
+
+      - name: Install repo tool
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -sSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Sync TWRP minimal manifest (twrp-12.1)
+        run: |
+          mkdir -p "$HOME/twrp"
+          cd "$HOME/twrp"
+          repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1 --depth=1
+          repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
+
+      - name: Add sagit device tree + 4.19 kernel + Android 17 fstab
+        run: |
+          cd "$HOME/twrp"
+          git clone --depth 1 -b android-12.1 \
+            https://github.com/xiaomi-msm8998-devs/twrp_device_xiaomi_sagit \
+            device/xiaomi/sagit
+          cp "$GITHUB_WORKSPACE/kernel/Image.gz-dtb" device/xiaomi/sagit/prebuilt/Image.gz-dtb
+          cp "$GITHUB_WORKSPACE/fstab/recovery.fstab" device/xiaomi/sagit/recovery/root/system/etc/recovery.fstab
+          cp "$GITHUB_WORKSPACE/fstab/twrp.fstab" device/xiaomi/sagit/recovery/root/system/etc/twrp.fstab
+          # 4.19 kernel cmdline bits used by the ROM (boot_devices / loop)
+          printf '\nBOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/1da4000.ufshc loop.max_part=7\n' \
+            >> device/xiaomi/sagit/BoardConfig.mk
+
+      - name: Build recoveryimage
+        run: |
+          cd "$HOME/twrp"
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          source build/envsetup.sh
+          lunch twrp_sagit-eng
+          mka -j"$(nproc)" recoveryimage
+
+      - name: Upload recovery.img
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-sagit-android17-4.19
+          path: /home/runner/twrp/out/target/product/sagit/recovery.img
+          if-no-files-found: error
