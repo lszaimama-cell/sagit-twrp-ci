@@ -1,0 +1,18 @@
+--- a/partition.cpp
++++ b/partition.cpp
+@@ -3106,7 +3106,14 @@
+ 
+ 	if (Has_Data_Media) {
+ 		if (Mount(Display_Error)) {
+-			Used = backup_exclusions.Get_Folder_Size(Mount_Point);
++			// Avoid recursively walking all of /data (can be tens of thousands of
++			// files and take many seconds).  Use filesystem usage instead; this is
++			// only an estimate for the UI.
++			if (Size > Free) {
++				Used = Size - Free;
++			} else {
++				Used = backup_exclusions.Get_Folder_Size(Mount_Point);
++			}
+ 			Backup_Size = Used;
+ 			int bak = (int)(Used / 1048576LLU);
+ 			int fre = (int)(Free / 1048576LLU);
