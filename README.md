@@ -43,7 +43,7 @@ sync
 
 ## 文件
 
-- `patches/`：TWRP 解密和挂载修复补丁
+- `patches/`：TWRP 解密、挂载和主题色修复补丁
 - `splash/`：启动第一屏资源（只改 splash，不改主界面）
 - `fstab/`：Android 17 的 recovery.fstab / twrp.fstab
 - `fstab-a16/`：Android 16 的 recovery.fstab / twrp.fstab（`fileencryption=ice`）
