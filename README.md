@@ -1,14 +1,17 @@
 # sagit TWRP CI
 
-给 Xiaomi Mi 6（sagit）构建 Android 17 / Linux 4.19 可用的 TWRP 3.7.1_12 recovery。
-EROFS `/vendor`、FBE v2、4.19 内核，带解密、充电状态和启动第一屏修复。
+给 Xiaomi Mi 6（sagit）构建 TWRP 3.7.1_12 recovery。
+- Android 17：4.19 内核、FBE v2、`/metadata`
+- Android 16：4.4.302 内核、FBE v1（`fileencryption=ice`）、无 `/metadata`
 
 > 已验证（Xiaomi Mi 6，2026-12-25）：PIN 解密、充电状态、纯色启动第一屏正常。
 > `/data` 反复挂载/卸载的 EEXIST 修复和 Android 16 版本尚待实测。
 
 ## 构建
 
-1. 准备 `kernel/Image.gz-dtb`（4.19.325）。没有的话工作流会尝试从 Release `kernel-4.19` 下载。
+1. 准备 `kernel/Image.gz-dtb`。没有的话工作流会按目标版本从 Release 下载：
+   - Android 17：`kernel-4.19`
+   - Android 16：`kernel-4.4`
    也可以从 LineageOS 24 sagit ROM 的 `boot.img` 提取：
 
    ```bash
@@ -16,10 +19,10 @@ EROFS `/vendor`、FBE v2、4.19 内核，带解密、充电状态和启动第一
    python3 scripts/extract_kernel.py boot.img kernel/Image.gz-dtb
    ```
 
-2. Actions → `Build TWRP for sagit (Android 16/17 / Linux 4.19)` → Run workflow。
+2. Actions → `Build TWRP for sagit (Android 16 / 4.4, Android 17 / 4.19)` → Run workflow。
    - `rom` 选 `android17`：FBE v2 + `/metadata`（默认）
-   - `rom` 选 `android16`：FBE v1（`fileencryption=ice`）+ 无 `/metadata`
-3. 构建约 50～60 分钟，完成后在 Artifacts 下载 `twrp-sagit-<rom>-4.19/recovery.img`。
+   - `rom` 选 `android16`：FBE v1（`fileencryption=ice`）+ 无 `/metadata` + 4.4 内核
+3. 构建约 50～60 分钟，完成后在 Artifacts 下载 `twrp-sagit-<rom>-<kernel>/recovery.img`。
 
 默认语言是中文（英文界面下解密页触摸会偏慢）。
 
@@ -60,6 +63,6 @@ sync
 
 - 有锁屏设备若仍解不开，抓 `/tmp/recovery.log`，确认 `locksettings.db` 的 `sp-handle`
   与 `/data/system_de/0/spblob/<handle>.pwd` 对应。
-- Android 16 目前复用 4.19 recovery 内核；如果 A16 解密仍失败，需要换成 Android 16 的
-  4.4.302 内核再试。
+- Android 16 必须使用 4.4.302 内核。内核由 `Build A16 4.4 kernel for sagit` 工作流构建，
+  发布到 Release `kernel-4.4`。
 - 格式化 data 时 `reservedsize=128M` 可能不带；刷完系统 data 异常就用 ROM 自带 recovery 格式化一次。
