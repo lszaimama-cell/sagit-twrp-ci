@@ -1,11 +1,21 @@
-name: Build TWRP for sagit (Android 17 / Linux 4.19)
+name: Build TWRP for sagit (Android 16/17 / Linux 4.19)
 
 on:
   workflow_dispatch:
+    inputs:
+      rom:
+        description: '目标 ROM 版本'
+        required: true
+        default: 'android17'
+        type: choice
+        options:
+          - android17
+          - android16
   push:
     paths:
       - ".github/workflows/build.yml"
       - "fstab/**"
+      - "fstab-a16/**"
       - "scripts/**"
       - "patches/**"
       - "splash/**"
@@ -81,8 +91,15 @@ jobs:
             https://github.com/xiaomi-msm8998-devs/twrp_device_xiaomi_sagit \
             device/xiaomi/sagit
           cp "$GITHUB_WORKSPACE/kernel/Image.gz-dtb" device/xiaomi/sagit/prebuilt/Image.gz-dtb
-          cp "$GITHUB_WORKSPACE/fstab/recovery.fstab" device/xiaomi/sagit/recovery/root/system/etc/recovery.fstab
-          cp "$GITHUB_WORKSPACE/fstab/twrp.fstab" device/xiaomi/sagit/recovery/root/system/etc/twrp.fstab
+          if [ "${{ inputs.rom }}" = "android16" ]; then
+            echo "Using Android 16 fstab (fileencryption=ice, no /metadata)"
+            cp "$GITHUB_WORKSPACE/fstab-a16/recovery.fstab" device/xiaomi/sagit/recovery/root/system/etc/recovery.fstab
+            cp "$GITHUB_WORKSPACE/fstab-a16/twrp.fstab" device/xiaomi/sagit/recovery/root/system/etc/twrp.fstab
+          else
+            echo "Using Android 17 fstab (FBE v2, /metadata)"
+            cp "$GITHUB_WORKSPACE/fstab/recovery.fstab" device/xiaomi/sagit/recovery/root/system/etc/recovery.fstab
+            cp "$GITHUB_WORKSPACE/fstab/twrp.fstab" device/xiaomi/sagit/recovery/root/system/etc/twrp.fstab
+          fi
           # 4.19 kernel cmdline bits used by the ROM (boot_devices / loop)
           printf '\nBOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/1da4000.ufshc loop.max_part=7\n' \
             >> device/xiaomi/sagit/BoardConfig.mk
@@ -92,6 +109,9 @@ jobs:
           grep -n 'TW_DEVICE_VERSION' device/xiaomi/sagit/BoardConfig.mk
           # Battery: 4.19 kernel exposes fuel gauge as /sys/class/power_supply/bms
           printf '\nTW_USE_LEGACY_BATTERY_SERVICES := true\nTW_CUSTOM_BATTERY_PATH := /sys/class/power_supply/battery\n' \
+            >> device/xiaomi/sagit/BoardConfig.mk
+          # 默认中文 + 关闭振动：英文界面下解密页触摸明显偏慢
+          printf '\nTW_DEFAULT_LANGUAGE := zh_CN\nTW_NO_HAPTICS := true\n' \
             >> device/xiaomi/sagit/BoardConfig.mk
 
       - name: Apply TWRP decryption patches
@@ -121,6 +141,6 @@ jobs:
       - name: Upload recovery.img
         uses: actions/upload-artifact@v4
         with:
-          name: twrp-sagit-android17-4.19
+          name: twrp-sagit-${{ inputs.rom || 'android17' }}-4.19
           path: /home/runner/twrp/out/target/product/sagit/recovery.img
           if-no-files-found: error

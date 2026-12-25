@@ -16,8 +16,12 @@ EROFS `/vendor`、FBE v2、4.19 内核，带解密、充电状态和启动第一
    python3 scripts/extract_kernel.py boot.img kernel/Image.gz-dtb
    ```
 
-2. Actions → `Build TWRP for sagit (Android 17 / Linux 4.19)` → Run workflow。
-3. 构建约 50～60 分钟，完成后在 Artifacts 下载 `twrp-sagit-android17-4.19/recovery.img`。
+2. Actions → `Build TWRP for sagit (Android 16/17 / Linux 4.19)` → Run workflow。
+   - `rom` 选 `android17`：FBE v2 + `/metadata`（默认）
+   - `rom` 选 `android16`：FBE v1（`fileencryption=ice`）+ 无 `/metadata`
+3. 构建约 50～60 分钟，完成后在 Artifacts 下载 `twrp-sagit-<rom>-4.19/recovery.img`。
+
+默认语言是中文，并关闭了振动（英文界面下解密页触摸会偏慢）。
 
 ## 刷入
 
@@ -39,6 +43,7 @@ sync
 - `patches/`：TWRP 解密和挂载修复补丁
 - `splash/`：启动第一屏资源（只改 splash，不改主界面）
 - `fstab/`：Android 17 的 recovery.fstab / twrp.fstab
+- `fstab-a16/`：Android 16 的 recovery.fstab / twrp.fstab（`fileencryption=ice`）
 - `scripts/extract_kernel.py`：从 boot.img 提取内核
 - `kernel/Image.gz-dtb`：需要单独提供
 
@@ -55,4 +60,6 @@ sync
 
 - 有锁屏设备若仍解不开，抓 `/tmp/recovery.log`，确认 `locksettings.db` 的 `sp-handle`
   与 `/data/system_de/0/spblob/<handle>.pwd` 对应。
+- Android 16 目前复用 4.19 recovery 内核；如果 A16 解密仍失败，需要换成 Android 16 的
+  4.4.302 内核再试。
 - 格式化 data 时 `reservedsize=128M` 可能不带；刷完系统 data 异常就用 ROM 自带 recovery 格式化一次。
