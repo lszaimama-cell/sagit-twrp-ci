@@ -54,6 +54,7 @@ sync
 - spblob 文件名前导零处理不完整
 - 充电状态改从 `/sys/class/power_supply/battery` 读取
 - 带 PIN/密码解密时 keystore 数据库 WAL 文件未复制，导致 `key not found`
+- 更新分区信息时递归扫描整个 `/data`，导致 logo/解密页停留很久；改用文件系统使用量估算
 - `/data` 重新挂载时 fscrypt key 已存在（EEXIST）导致密钥重装失败，挂载/卸载后丢解密
 
 ## 注意
