@@ -1,0 +1,53 @@
+--- a/FsCrypt.cpp
++++ b/FsCrypt.cpp
+@@ -98,6 +98,14 @@
+ // Some users are ephemeral, don't try to wipe their keys from disk
+ std::set<userid_t> s_ephemeral_users;
+ 
++// Cache the systemwide keys in memory so they can be reinstalled after /data is
++// unmounted.  Without this, reading /data/unencrypted/key after a remount can fail
++// and the user DE/CE keys are never reloaded.
++KeyBuffer s_cached_device_key;
++bool s_has_cached_device_key = false;
++KeyBuffer s_cached_per_boot_key;
++bool s_has_cached_per_boot_key = false;
++
+ }  // namespace
+ 
+ // Map user ids to encryption policies
+@@ -460,10 +468,16 @@
+ 
+     KeyBuffer device_key;
+ install:
+-    if (!retrieveOrGenerateKey(device_key_path, device_key_temp, kEmptyAuthentication,
+-                               makeGen(options), &device_key)) {
+-        printf("fscrypt: retrieveOrGenerateKey failed\n");
+-        return false;
++    if (s_has_cached_device_key) {
++        device_key = s_cached_device_key;
++    } else {
++        if (!retrieveOrGenerateKey(device_key_path, device_key_temp, kEmptyAuthentication,
++                                   makeGen(options), &device_key)) {
++            printf("fscrypt: retrieveOrGenerateKey failed\n");
++            return false;
++        }
++        s_cached_device_key = device_key;
++        s_has_cached_device_key = true;
+     }
+ 
+     EncryptionPolicy device_policy;
+@@ -493,7 +507,13 @@
+     LOG(INFO) << "Wrote system DE key reference to:" << ref_filename;
+ 
+     KeyBuffer per_boot_key;
+-    if (!generateStorageKey(makeGen(options), &per_boot_key)) return false;
++    if (s_has_cached_per_boot_key) {
++        per_boot_key = s_cached_per_boot_key;
++    } else {
++        if (!generateStorageKey(makeGen(options), &per_boot_key)) return false;
++        s_cached_per_boot_key = per_boot_key;
++        s_has_cached_per_boot_key = true;
++    }
+     EncryptionPolicy per_boot_policy;
+     if (!install_storage_key(DATA_MNT_POINT, options, per_boot_key, &per_boot_policy)) {
+         printf("fscrypt: install per-boot key failed\n");
