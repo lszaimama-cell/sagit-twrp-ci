@@ -40,8 +40,8 @@ jobs:
           git clone --depth 1 -b lineage-19.1 \
             https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 \
             toolchain32-src
-          git clone --depth 1 \
-            https://github.com/Cyborg2017/prebuilts_clang_host_linux-x86_clang-r365631c \
+          git clone --depth 1 -b XOS-13.0 \
+            https://github.com/halogenOS/android_prebuilts_clang_host_linux-x86_clang-r487747c \
             clang-src
 
       - name: Build 4.4.302 Image.gz-dtb
