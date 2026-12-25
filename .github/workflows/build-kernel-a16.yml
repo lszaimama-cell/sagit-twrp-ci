@@ -37,12 +37,16 @@ jobs:
           git clone --depth 1 -b lineage-19.1 \
             https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 \
             toolchain-src
+          git clone --depth 1 -b lineage-19.1 \
+            https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 \
+            toolchain32-src
 
       - name: Build 4.4.302 Image.gz-dtb
         run: |
           cd kernel-src
           export ARCH=arm64
           export CROSS_COMPILE="$PWD/../toolchain-src/bin/aarch64-linux-android-"
+          export CROSS_COMPILE_ARM32="$PWD/../toolchain32-src/bin/arm-linux-androideabi-"
           make O=out vendor/xiaomi/mi8998_defconfig
           make O=out -j"$(nproc)" Image.gz-dtb
           ls -lh out/arch/arm64/boot/Image.gz-dtb
