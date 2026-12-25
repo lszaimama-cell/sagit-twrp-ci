@@ -33,16 +33,16 @@ jobs:
         run: |
           git clone --depth 1 -b lineage-23.2 \
             https://github.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998 \
-            kernel
+            kernel-src
           git clone --depth 1 -b lineage-19.1 \
             https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 \
-            toolchain
+            toolchain-src
 
       - name: Build 4.4.302 Image.gz-dtb
         run: |
-          cd kernel
+          cd kernel-src
           export ARCH=arm64
-          export CROSS_COMPILE="$PWD/../toolchain/bin/aarch64-linux-android-"
+          export CROSS_COMPILE="$PWD/../toolchain-src/bin/aarch64-linux-android-"
           make O=out vendor/xiaomi/mi8998_defconfig
           make O=out -j"$(nproc)" Image.gz-dtb
           ls -lh out/arch/arm64/boot/Image.gz-dtb
