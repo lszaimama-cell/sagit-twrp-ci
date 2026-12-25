@@ -110,6 +110,7 @@ jobs:
           git -C system/vold apply "$GITHUB_WORKSPACE/patches/0005-vold-reinstall-fscrypt-keys-idempotently.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0006-theme-accent-color-72A1BF.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0007-recovery-dynamic-fstab-a16-a17.patch"
+          git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0008-recovery-speed-up-data-size.patch"
 
       - name: Apply custom splash screen (first boot screen only)
         run: |
