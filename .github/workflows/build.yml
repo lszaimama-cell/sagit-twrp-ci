@@ -101,6 +101,7 @@ jobs:
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0002-recovery-reinit-fscrypt-keys-after-data-remount.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0003-recovery-reload-fscrypt-keys-on-data-mount.patch"
           git -C system/vold apply "$GITHUB_WORKSPACE/patches/0004-vold-copy-keystore-wal-files.patch"
+          git -C system/vold apply "$GITHUB_WORKSPACE/patches/0005-vold-reinstall-fscrypt-keys-idempotently.patch"
 
       - name: Apply custom splash screen (first boot screen only)
         run: |

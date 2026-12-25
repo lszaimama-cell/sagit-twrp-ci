@@ -1,0 +1,89 @@
+--- a/KeyUtil.cpp
++++ b/KeyUtil.cpp
+@@ -196,6 +196,11 @@
+     key_serial_t key_id = add_key("fscrypt-provisioning", ref.c_str(), (void*)&provisioning_key,
+                                   buf.size(), device_keyring);
+     if (key_id == -1) {
++        if (errno == EEXIST) {
++            LOG(INFO) << "fscrypt-provisioning key already exists for " << ref;
++            return true;
++        }
++        printf("add_key fscrypt-provisioning '%s' failed: %s\n", ref.c_str(), strerror(errno));
+         PLOG(ERROR) << "Failed to insert fscrypt-provisioning key for " << ref
+                     << " into session keyring";
+         return false;
+@@ -252,6 +257,12 @@
+     }
+ 
+     if (ioctl(fd, FS_IOC_ADD_ENCRYPTION_KEY, arg) != 0) {
++        if (errno == EEXIST) {
++            LOG(INFO) << "fscrypt key already installed on " << mountpoint;
++            return true;
++        }
++        printf("FS_IOC_ADD_ENCRYPTION_KEY on '%s' failed: %s\n", mountpoint.c_str(),
++               strerror(errno));
+         PLOG(ERROR) << "Failed to install fscrypt key to " << mountpoint;
+         return false;
+     }
+--- a/FsCrypt.cpp
++++ b/FsCrypt.cpp
+@@ -453,16 +453,22 @@
+     LOG(INFO) << "fscrypt_initialize_systemwide_keys";
+ 
+     EncryptionOptions options;
+-    if (!get_data_file_encryption_options(&options)) return false;
++    if (!get_data_file_encryption_options(&options)) {
++        printf("fscrypt: get_data_file_encryption_options failed\n");
++        return false;
++    }
+ 
+     KeyBuffer device_key;
+ install:
+     if (!retrieveOrGenerateKey(device_key_path, device_key_temp, kEmptyAuthentication,
+-                               makeGen(options), &device_key))
++                               makeGen(options), &device_key)) {
++        printf("fscrypt: retrieveOrGenerateKey failed\n");
+         return false;
++    }
+ 
+     EncryptionPolicy device_policy;
+     if (!install_storage_key(DATA_MNT_POINT, options, device_key, &device_policy)) {
++        printf("fscrypt: install device key failed\n");
+         if (retry) {
+             printf("Trying %s wrappedkey\n", options.use_hw_wrapped_key ? "without" : "with");
+             GetEntryForMountPoint(&fstab_default, DATA_MNT_POINT)->fs_mgr_flags.wrapped_key =
+@@ -489,7 +495,10 @@
+     KeyBuffer per_boot_key;
+     if (!generateStorageKey(makeGen(options), &per_boot_key)) return false;
+     EncryptionPolicy per_boot_policy;
+-    if (!install_storage_key(DATA_MNT_POINT, options, per_boot_key, &per_boot_policy)) return false;
++    if (!install_storage_key(DATA_MNT_POINT, options, per_boot_key, &per_boot_policy)) {
++        printf("fscrypt: install per-boot key failed\n");
++        return false;
++    }
+     std::string per_boot_ref_filename = std::string("/data") + fscrypt_key_per_boot_ref;
+     if (!android::vold::writeStringToFile(per_boot_policy.key_raw_ref, per_boot_ref_filename))
+         return false;
+--- a/Decrypt.cpp
++++ b/Decrypt.cpp
+@@ -184,15 +184,16 @@
+ 
+ extern "C" bool Decrypt_DE() {
+ 	printf("Attempting to initialize DE keys\n");
+-	if (!fscrypt_initialize_systemwide_keys()) { // this deals with the overarching device encryption
++	bool systemwide_ok = fscrypt_initialize_systemwide_keys();
++	if (!systemwide_ok) // this deals with the overarching device encryption
+ 		printf("fscrypt_initialize_systemwide_keys returned fail\n");
+-		return false;
+-	}
++	// Even if systemwide init reported failure (e.g. the key is already installed),
++	// still try to reload user DE/CE keys from the session keyring.
+ 	if (!fscrypt_init_user0()) {
+ 		printf("fscrypt_init_user0 returned fail\n");
+ 		return false;
+ 	}
+-	return true;
++	return systemwide_ok;
+ }
+ 
+ // Crappy functions for debugging, please ignore unless you need to debug
