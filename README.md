@@ -3,8 +3,8 @@
 给 Xiaomi Mi 6（sagit）构建 Android 17 / Linux 4.19 可用的 TWRP 3.7.1_12 recovery。
 EROFS `/vendor`、FBE v2、4.19 内核，带解密、充电状态和启动第一屏修复。
 
-> 已验证（Xiaomi Mi 6，2026-12-25）：PIN 解密、`/data` 反复挂载/卸载、充电状态、
-> 纯色启动第一屏均正常。构建 run：`51657409983`。
+> 已验证（Xiaomi Mi 6，2026-12-25）：PIN 解密、充电状态、纯色启动第一屏正常。
+> `/data` 反复挂载/卸载的 EEXIST 修复和 Android 16 版本尚待实测。
 
 ## 构建
 
@@ -21,7 +21,7 @@ EROFS `/vendor`、FBE v2、4.19 内核，带解密、充电状态和启动第一
    - `rom` 选 `android16`：FBE v1（`fileencryption=ice`）+ 无 `/metadata`
 3. 构建约 50～60 分钟，完成后在 Artifacts 下载 `twrp-sagit-<rom>-4.19/recovery.img`。
 
-默认语言是中文，并关闭了振动（英文界面下解密页触摸会偏慢）。
+默认语言是中文（英文界面下解密页触摸会偏慢）。
 
 ## 刷入
 
@@ -47,7 +47,7 @@ sync
 - `scripts/extract_kernel.py`：从 boot.img 提取内核
 - `kernel/Image.gz-dtb`：需要单独提供
 
-## 已验证修复
+## 已修问题
 
 - 默认密码 token 未清零导致解不开
 - `/data` 重新挂载后 fscrypt 密钥丢失，挂载/卸载反复切换后不解密

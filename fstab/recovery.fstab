@@ -1,5 +1,5 @@
 # TWRP / AOSP-style fstab for Xiaomi Mi 6 (sagit)
-# Target: LineageOS 24 / Android 16-17, Linux 4.19.325, FBE v2, EROFS /vendor
+# Target: LineageOS 24 / Android 17, Linux 4.19.325, FBE v2, EROFS /vendor
 #
 # <src> <mnt_point> <type> <mnt_flags> <fs_mgr_flags>
 /dev/block/bootdevice/by-name/boot      /boot     emmc  defaults                                defaults
