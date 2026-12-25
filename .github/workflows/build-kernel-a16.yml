@@ -1,0 +1,56 @@
+name: Build A16 4.4 kernel for sagit
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git make gcc g++ flex bison libssl-dev libncurses5-dev \
+            bc python3 cpio rsync zip unzip lz4
+
+      - name: Clone kernel and GCC 4.9 toolchain
+        run: |
+          git clone --depth 1 -b lineage-23.2 \
+            https://github.com/xiaomi-msm8998-devs/android_kernel_xiaomi_msm8998 \
+            kernel
+          git clone --depth 1 -b lineage-19.1 \
+            https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 \
+            toolchain
+
+      - name: Build 4.4.302 Image.gz-dtb
+        run: |
+          cd kernel
+          export ARCH=arm64
+          export CROSS_COMPILE="$PWD/../toolchain/bin/aarch64-linux-android-"
+          make O=out vendor/xiaomi/mi8998_defconfig
+          make O=out -j"$(nproc)" Image.gz-dtb
+          ls -lh out/arch/arm64/boot/Image.gz-dtb
+          cp out/arch/arm64/boot/Image.gz-dtb ../Image.gz-dtb
+
+      - name: Upload kernel
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-4.4-sagit
+          path: Image.gz-dtb
+          if-no-files-found: error
