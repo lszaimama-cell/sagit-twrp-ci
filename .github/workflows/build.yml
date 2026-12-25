@@ -1,4 +1,4 @@
-name: Build TWRP for sagit (Android 16/17 / Linux 4.19)
+name: Build TWRP for sagit (Android 16 / 4.4, Android 17 / 4.19)
 
 on:
   workflow_dispatch:
@@ -40,12 +40,18 @@ jobs:
           docker-images: false
           swap-storage: false
 
-      - name: Fetch 4.19 kernel (release asset) if missing
+      - name: Fetch kernel (A16 4.4 / A17 4.19) if missing
         run: |
+          if [ "${{ inputs.rom }}" = "android16" ]; then
+            kernel_tag=kernel-4.4
+          else
+            kernel_tag=kernel-4.19
+          fi
           if [ ! -s kernel/Image.gz-dtb ]; then
             curl -sSL --retry 3 -o kernel/Image.gz-dtb \
-              "https://github.com/lszaimama-cell/sagit-twrp-ci/releases/download/kernel-4.19/Image.gz-dtb"
+              "https://github.com/lszaimama-cell/sagit-twrp-ci/releases/download/$kernel_tag/Image.gz-dtb"
           fi
+          echo "Using kernel release: $kernel_tag"
 
       - name: Check kernel present
         run: |
@@ -84,7 +90,7 @@ jobs:
           repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1 --depth=1
           repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
 
-      - name: Add sagit device tree + 4.19 kernel + Android 17 fstab
+      - name: Add sagit device tree + kernel + fstab
         run: |
           cd "$HOME/twrp"
           git clone --depth 1 -b android-12.1 \
@@ -141,6 +147,6 @@ jobs:
       - name: Upload recovery.img
         uses: actions/upload-artifact@v4
         with:
-          name: twrp-sagit-${{ inputs.rom || 'android17' }}-4.19
+          name: twrp-sagit-${{ inputs.rom || 'android17' }}-${{ inputs.rom == 'android16' && '4.4' || '4.19' }}
           path: /home/runner/twrp/out/target/product/sagit/recovery.img
           if-no-files-found: error
