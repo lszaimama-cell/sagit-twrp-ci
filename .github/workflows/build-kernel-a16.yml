@@ -48,6 +48,7 @@ jobs:
         run: |
           cd kernel-src
           export ARCH=arm64
+          export PATH="$PWD/../clang-src/bin:$PATH"
           export CC="$PWD/../clang-src/bin/clang"
           export CLANG_TRIPLE=aarch64-linux-gnu-
           export CROSS_COMPILE="$PWD/../toolchain-src/bin/aarch64-linux-android-"
