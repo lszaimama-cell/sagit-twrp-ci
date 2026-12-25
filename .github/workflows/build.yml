@@ -1,16 +1,7 @@
-name: Build TWRP for sagit (Android 16 / 4.4, Android 17 / 4.19)
+name: Build TWRP for sagit (Android 16/17 / Linux 4.19)
 
 on:
   workflow_dispatch:
-    inputs:
-      rom:
-        description: '目标 ROM 版本'
-        required: true
-        default: 'android17'
-        type: choice
-        options:
-          - android17
-          - android16
   push:
     paths:
       - ".github/workflows/build.yml"
@@ -40,18 +31,12 @@ jobs:
           docker-images: false
           swap-storage: false
 
-      - name: Fetch kernel (A16 4.4 / A17 4.19) if missing
+      - name: Fetch 4.19 kernel (release asset) if missing
         run: |
-          if [ "${{ inputs.rom }}" = "android16" ]; then
-            kernel_tag=kernel-4.4
-          else
-            kernel_tag=kernel-4.19
-          fi
           if [ ! -s kernel/Image.gz-dtb ]; then
             curl -sSL --retry 3 -o kernel/Image.gz-dtb \
-              "https://github.com/lszaimama-cell/sagit-twrp-ci/releases/download/$kernel_tag/Image.gz-dtb"
+              "https://github.com/lszaimama-cell/sagit-twrp-ci/releases/download/kernel-4.19/Image.gz-dtb"
           fi
-          echo "Using kernel release: $kernel_tag"
 
       - name: Check kernel present
         run: |
@@ -97,15 +82,10 @@ jobs:
             https://github.com/xiaomi-msm8998-devs/twrp_device_xiaomi_sagit \
             device/xiaomi/sagit
           cp "$GITHUB_WORKSPACE/kernel/Image.gz-dtb" device/xiaomi/sagit/prebuilt/Image.gz-dtb
-          if [ "${{ inputs.rom }}" = "android16" ]; then
-            echo "Using Android 16 fstab (fileencryption=ice, no /metadata)"
-            cp "$GITHUB_WORKSPACE/fstab-a16/recovery.fstab" device/xiaomi/sagit/recovery/root/system/etc/recovery.fstab
-            cp "$GITHUB_WORKSPACE/fstab-a16/twrp.fstab" device/xiaomi/sagit/recovery/root/system/etc/twrp.fstab
-          else
-            echo "Using Android 17 fstab (FBE v2, /metadata)"
-            cp "$GITHUB_WORKSPACE/fstab/recovery.fstab" device/xiaomi/sagit/recovery/root/system/etc/recovery.fstab
-            cp "$GITHUB_WORKSPACE/fstab/twrp.fstab" device/xiaomi/sagit/recovery/root/system/etc/twrp.fstab
-          fi
+          cp "$GITHUB_WORKSPACE/fstab/recovery.fstab" device/xiaomi/sagit/recovery/root/system/etc/recovery.fstab
+          cp "$GITHUB_WORKSPACE/fstab/twrp.fstab" device/xiaomi/sagit/recovery/root/system/etc/twrp.fstab
+          cp "$GITHUB_WORKSPACE/fstab-a16/recovery.fstab" device/xiaomi/sagit/recovery/root/system/etc/recovery-a16.fstab
+          cp "$GITHUB_WORKSPACE/fstab-a16/twrp.fstab" device/xiaomi/sagit/recovery/root/system/etc/twrp-a16.fstab
           # 4.19 kernel cmdline bits used by the ROM (boot_devices / loop)
           printf '\nBOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/1da4000.ufshc loop.max_part=7\n' \
             >> device/xiaomi/sagit/BoardConfig.mk
@@ -129,6 +109,7 @@ jobs:
           git -C system/vold apply "$GITHUB_WORKSPACE/patches/0004-vold-copy-keystore-wal-files.patch"
           git -C system/vold apply "$GITHUB_WORKSPACE/patches/0005-vold-reinstall-fscrypt-keys-idempotently.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0006-theme-accent-color-72A1BF.patch"
+          git -C bootable/recovery apply "$GITHUB_WORKSPACE/patches/0007-recovery-dynamic-fstab-a16-a17.patch"
 
       - name: Apply custom splash screen (first boot screen only)
         run: |
@@ -148,6 +129,6 @@ jobs:
       - name: Upload recovery.img
         uses: actions/upload-artifact@v4
         with:
-          name: twrp-sagit-${{ inputs.rom || 'android17' }}-${{ inputs.rom == 'android16' && '4.4' || '4.19' }}
+          name: twrp-sagit-android16-17-4.19
           path: /home/runner/twrp/out/target/product/sagit/recovery.img
           if-no-files-found: error
